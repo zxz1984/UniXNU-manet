@@ -365,6 +365,12 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
 "loader_inputs" = true
 
 ["os_overrides"."macos-27.3-26C5035r"."payload"."runtime"]
+# The runtime builder entry point and the trust caches pulled from the macOS
+# IPSW. sheng carries both in its top-level [payload.runtime] (its macOS
+# override inherits them via the merge); manet has no top-level runtime table,
+# so the macOS override must spell them out or runtime.prepare() KeyErrors.
+"tool" = "scripts/build-boot-runtime.py"
+"trust_components" = ["StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,AppTrustCache"]
 "target" = "macos27"
 "build" = "26C5035r"
 # Direct NativeMetal Adreno plugin (AIR -> NIR -> ir3 -> PM4) staged to
