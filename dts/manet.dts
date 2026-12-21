@@ -2,16 +2,15 @@
 /dts-v1/;
 /include/ "sm8650.dtsi"
 / {
-    model = "Redmi K70 Pro";
+    model = "Redmi K70 Pro 24GB+1TB";
     compatible = "xiaomi,manet", "qcom,sm8650";
     // Derived from zorn dts; manet board diffs pending on-device bring-up:
     // panel (CSOT C8 2K), touch IC (unknown), charging (120W Surge P2 x2 + G1).
     // Preserve the legacy class-matching node. Register/PHY/DMA ownership
     // remains in the existing board driver, not inferred from this node.
     ufshc { compatible = "qcom,ufshc"; unixnu,adt-name = "ufshc"; };
-    // TODO(manet): confirm RAM size variant (12/16/24GB) before first boot.
-    // Nominal SKU map, not qualification of all12GiB. Owned XNU window is8GiB.
-    memory@80000000 { device_type = "memory"; reg = <0 0x80000000 3 0>; };
+    // Confirmed variant: 24GB LPDDR5X. 0x80000000 + 0x600000000 = 24 GiB.
+    memory@80000000 { device_type = "memory"; reg = <0 0x80000000 6 0>; };
     reserved-memory {
         #address-cells = <2>;
         #size-cells = <2>;

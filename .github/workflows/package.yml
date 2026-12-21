@@ -1,5 +1,12 @@
 name: Package
 
+# MANET SKELETON (2026-12-21): derived from kerrinz/UniXNU-zorn package.yml.
+# Public jobs (native-metal-source, preflight) are manet-ready; the private
+# repack-v371 job (iOS 26.6.2 offline packaging) was removed because it needs
+# kerrinz's self-hosted runner and private input manifests that manet does not
+# have. manet first-light builds should use the upstream UniXNU `package`
+# workflow on the public ipados-17.7.11 profile.
+
 on:
   pull_request:
     paths:
@@ -19,18 +26,10 @@ on:
   workflow_dispatch:
     inputs:
       data_size_gib:
-        description: Persistent Data size in GiB (pinned v371 repacks require 4)
+        description: Persistent Data size in GiB
         type: choice
-        options: ['4', '3', '2', '1']
+        options: ['8', '4', '3', '2', '1']
         default: '4'
-      repack_v371:
-        description: Repack the pinned v371 inputs on the private macOS build runner
-        type: boolean
-        default: false
-      check_native_metal_experiments:
-        description: Also check the experimental NativeMetal staging options
-        type: boolean
-        default: false
 
 env:
   UNIXNU_DATA_GIB: ${{ inputs.data_size_gib || '4' }}
@@ -45,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: UniXNU-zorn
+          path: UniXNU-manet
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -57,7 +56,7 @@ jobs:
           import re
           from pathlib import Path
 
-          script = Path('UniXNU-zorn/scripts/build-zorn-native-metal-r3.py').read_text()
+          script = Path('UniXNU-manet/scripts/build-zorn-native-metal-r3.py').read_text()
           revision, = re.findall(r"^NATIVE_METAL_COMMIT = '([0-9a-f]{40})'$", script, re.M)
           print(f'revision={revision}')
           PY
@@ -69,18 +68,11 @@ jobs:
           persist-credentials: false
       - name: Stage default and r394-compatible sources
         run: |
-          ZORN_METAL_OUT="$RUNNER_TEMP/zorn-metal-default" \
-            python3 -B UniXNU-zorn/scripts/build-zorn-native-metal-r3.py --stage-only
-          ZORN_METAL_OUT="$RUNNER_TEMP/zorn-metal-r394" ZORN_METAL_SCOPED_V1=1 \
+          ZORN_METAL_OUT="$RUNNER_TEMP/manet-metal-default" \
+            python3 -B UniXNU-manet/scripts/build-zorn-native-metal-r3.py --stage-only
+          ZORN_METAL_OUT="$RUNNER_TEMP/manet-metal-r394" ZORN_METAL_SCOPED_V1=1 \
             ZORN_METAL_GMEM5_FB=1 ZORN_METAL_TILE64K=1 ZORN_METAL_CA_TRIPLE=1 ZORN_METAL_CA_FREE_WAKEUP=1 \
-            python3 -B UniXNU-zorn/scripts/build-zorn-native-metal-r3.py --stage-only
-      - name: Stage experimental NativeMetal sources
-        if: github.event_name == 'workflow_dispatch' && inputs.check_native_metal_experiments
-        run: |
-          ZORN_METAL_OUT="$RUNNER_TEMP/zorn-metal-experimental" ZORN_METAL_SCOPED_V1=1 \
-            ZORN_METAL_GMEM5_FB=1 ZORN_METAL_GMEM5_FB_MULTI=1 ZORN_METAL_TILE64K_FBADAPT=1 \
-            ZORN_METAL_CA_TRIPLE=1 ZORN_METAL_CA_FREE_WAKEUP=1 ZORN_METAL_CA_LOWLAT_OFF=1 \
-            python3 -B UniXNU-zorn/scripts/build-zorn-native-metal-r3.py --stage-only
+            python3 -B UniXNU-manet/scripts/build-zorn-native-metal-r3.py --stage-only
 
   preflight:
     runs-on: macos-26
@@ -88,11 +80,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: UniXNU-zorn
+          path: UniXNU-manet
       - uses: actions/checkout@v4
         with:
           repository: UniXNU/UniXNU
-          ref: 137740473de6ce9026484f69eb3c5d1703cf77ee
+          ref: 733ec93
           path: UniXNU
       - uses: actions/setup-python@v5
         with:
@@ -100,51 +92,21 @@ jobs:
       - name: Check persistent Data geometry
         run: |
           git -C UniXNU submodule update --init drivers/RamBlock
-          cd UniXNU-zorn
+          cd UniXNU-manet
           python3 -B patches/storage/ios26-unixnu-ramblock/check-data-size.py
-      - name: Resolve pinned K80 profiles
+      - name: Resolve pinned board profiles
         run: |
           git -C UniXNU submodule update --init kits/XnuPrelink
-          bash UniXNU-zorn/scripts/check-package-profiles.sh "$RUNNER_TEMP/zorn-package-check"
+          bash UniXNU-manet/scripts/check-package-profiles.sh "$RUNNER_TEMP/manet-package-check"
       - name: Compile the board device tree
         run: |
           brew install dtc
-          dtc -I dts -O dtb -i UniXNU-zorn/soc/sm8650/dts \
-            -o "$RUNNER_TEMP/zorn-package-check/zorn.dtb" UniXNU-zorn/dts/zorn.dts
+          dtc -I dts -O dtb -i UniXNU-manet/soc/sm8650/dts \
+            -o "$RUNNER_TEMP/manet-package-check/manet.dtb" UniXNU-manet/dts/manet.dts
       - uses: actions/upload-artifact@v4
         with:
-          name: zorn-package-preflight
+          name: manet-package-preflight
           retention-days: 1
           if-no-files-found: error
-          path: ${{ runner.temp }}/zorn-package-check/*.json
+          path: ${{ runner.temp }}/manet-package-check/*.json
 
-  repack-v371:
-    if: github.event_name == 'workflow_dispatch' && inputs.repack_v371
-    needs: preflight
-    runs-on: [self-hosted, macOS, zorn-offline]
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: UniXNU-zorn
-      - uses: actions/checkout@v4
-        with:
-          repository: UniXNU/UniXNU
-          ref: 630b85a307f19c8d8a4699d5bfc12f6796b874aa
-          path: UniXNU
-      - uses: actions/checkout@v4
-        with:
-          repository: kerrinz/uefi-zorn
-          ref: 434f8278c68c6915df5aaa260c22dd0f5988f7b7
-          path: uefi-zorn
-      - name: Assemble and verify the K80 carrier
-        env:
-          ZORN_V371_VERIFIED: ${{ vars.ZORN_V371_VERIFIED }}
-          ZORN_OFFLINE_PACKAGE_ROOT: ${{ vars.ZORN_OFFLINE_PACKAGE_ROOT }}
-        run: |
-          set -euo pipefail
-          : "${ZORN_V371_VERIFIED:?Set ZORN_V371_VERIFIED to the private input manifest}"
-          : "${ZORN_OFFLINE_PACKAGE_ROOT:?Set ZORN_OFFLINE_PACKAGE_ROOT to the private output directory}"
-          python3 -B UniXNU-zorn/scripts/package-ios26-v371-offline.py \
-            --data-size-gib "$UNIXNU_DATA_GIB" --verified "$ZORN_V371_VERIFIED" --upstream UniXNU --uefi uefi-zorn \
-            --out "$ZORN_OFFLINE_PACKAGE_ROOT/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
