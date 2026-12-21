@@ -68,5 +68,11 @@ CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
 # CONFIG_XNU_OWNER_DATA_MOUNT is not set
 CONFIG_XNU_OWNER_DATA_VOLUME_UUID="EDAC8318-D21D-4AAA-B0F4-43FB52D14987"
 
-# Isolated display lifecycle and CPU presentation experiment.
-CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y
+# Legacy display lifecycle is deferred on the macOS profile: the zorn
+# qualification script (build-zorn-display.py) pins the exact iPadOS 17.7.11
+# iPad7,1 kernelcache (f18b4df8...), which cannot qualify the macOS 27.3
+# Mac17,11 kernel; sheng's macOS uses its own build-gop-legacy-display-27.py
+# with 26C5035r fixtures. Display lands at GPU/display bring-up with a manet
+# script. With the flag off, both macro-guarded probe references (bsd_init,
+# IOUserClient) compile out entirely (run 50812169269 link audit).
+# CONFIG_XNU_NATIVE_LEGACY_DISPLAY is not set

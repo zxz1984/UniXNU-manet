@@ -309,7 +309,11 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
   "component:RamBlock",
   "build-zorn-link-stubs.py",
   "build-zorn-ufs.py",
-  "build-zorn-display.py",
+  # build-zorn-display.py removed from the macOS profile (2026-12-21): the
+  # script qualifies the exact iPadOS 17.7.11 iPad7,1 kernelcache and cannot
+  # run against the macOS 27.3 Mac17,11 kernel. defconfig turns
+  # NATIVE_LEGACY_DISPLAY off (sheng's macOS uses its own 26C5035r display
+  # script); the display path lands with manet display bring-up.
   "build-zorn-pmgr.py",
   # Adreno740 kits intentionally deferred: the component is sheng's
   # (Sm8550Platform sources) and does not build against the zorn platform
