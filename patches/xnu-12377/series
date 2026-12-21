@@ -9,3 +9,11 @@
 # ahead of the OS series. On manet XNU_SHENG_PMGR is never defined, so the whole block
 # compiles out: no sheng pmgr code is referenced or linked, and kernel behaviour is unchanged.
 manet-bsd-init-pmgr-slot.patch
+# macOS 27.3 prelink binds AppleMobileFileIntegrity's reviewed GOT slot for the
+# CoreEntitlements stack check to unixnu_kernel_stack_shift (XnuPrelink fixture
+# fileset-26C5035r-symbols.json). With 4 KiB pages PAGE_SHIFT_CONST (12) would let
+# that check fire inside a healthy stack and panic AMFI, so the kernel must export
+# the stack allocation alignment shift instead. Section copied unchanged from
+# sheng's zzzz-sheng-ipados27-bringup.patch (osfmk/kern/stack.c); no other manet
+# patch touches stack.c, so the context applies cleanly (git apply --check passed).
+manet-kernel-stack-shift.patch
