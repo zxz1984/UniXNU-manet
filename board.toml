@@ -393,6 +393,12 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
 ["os_overrides"."macos-27.3-26C5035r"."bootimg"]
 "template" = false
 "max_image_bytes" = 202375168
+# The compiled manet device tree from the payload step (dtc of manet.dts + the
+# sm8650 soc includes). No dtb_node splash props: pineapple DTBs already carry
+# /reserved-memory/splash_region and fdtput -c would fail on a duplicate.
+"dtb" = "../device-tree/hardware.dtb"
+# sheng's proven macOS 27.3 packing parameters.
+"image" = { header_version = 4, embed_ramdisk_in_kernel = true, ramdisk_compression = "uefi-chunks", ramdisk_max_bytes = 199229440 }
 
 # Qualcomm-platform ADT knobs sheng carries at top level (no Apple PMGR/SEP,
 # no CTRR on this SoC). Kept in the macOS override so the iPadOS 17
