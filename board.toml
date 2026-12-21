@@ -301,9 +301,11 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
   # build-zorn-verified-root.py and build-zorn-data.py consume zorn
   # device-run artifacts (out/zorn/verified-root, userdata-root.img,
   # out/zorn/ram-data/seed.json) that manet cannot have before first light.
-  # macOS 27.3 uses the sheng recipe instead: source crypto bootstrap plus
-  # the upstream RamBlock component (defconfig: NATIVE_AES/ZORN_VERIFIED_ROOT
-  # off, NATIVE_RAM_BLOCK on).
+  # macOS 27.3 uses the sheng source-crypto recipe with the storage closure
+  # deferred (defconfig: NATIVE_AES/ZORN_VERIFIED_ROOT/owner-chain/NATIVE_RAM_
+  # BLOCK off — the RAM block and owner root gates require XNU_SOURCE_STORAGE,
+  # which sheng carries via its sheng-source-storage archive; manet ports its
+  # own at storage bring-up).
   "component:RamBlock",
   "build-zorn-link-stubs.py",
   "build-zorn-ufs.py",
