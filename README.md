@@ -1,3 +1,19 @@
+# UniXNU-manet (Redmi K70 Pro)
+
+> **⚠️ SKELETON NOTICE (2026-12-21)**: This is a device repository **skeleton** for the
+> **Redmi K70 Pro (`manet`, SM8650)**, derived from kerrinz/UniXNU-zorn @ `1f9e46f` (Redmi K80).
+> **Not validated on device.**
+> - Renamed to manet: `dts/manet.dts`, `configs/manet_*.defconfig` (x6), `board.toml` identity, `package/Kit.toml`.
+> - Kept zorn names (referenced by inherited code): `build-zorn-*.py` recipes, `zorn_*` kernel boot-args, `uefi-zorn` firmware paths. Rename after first light.
+> - All zorn validation records below are **K80 historical evidence archives**, not manet results.
+> - manet board diffs pending bring-up: panel = TCL CSOT C8 2K 3200x1440; touch IC unknown (zorn: FT3683); WiFi = WCN7851 (zorn: WCN7850); charging = 120W dual Surge P2 + Surge G1 gauge; speaker amp IC TBD.
+> - OS route: light up on iOS 26.6.2 first (zorn path), then switch to the macOS 27.3 profile.
+> - Device rule: **never `fastboot flash` during bring-up**; use `fastboot boot` (in-RAM, revert on reboot) only.
+
+---
+
+# Archived zorn (K80) README below
+
 # UniXNU-zorn
 
 [简体中文](README_CN.md)

@@ -1,5 +1,15 @@
 # Format2 configuration. Legacy debug entry uses compat/legacy/board.toml; see docs/repository-format.md.
-# Redmi K80 (zorn), 12GB+256GB, SM8650-AB. Read by the unixnu build driver.
+# Redmi K70 Pro (manet), 12/16GB+256/512GB/1TB, SM8650. Skeleton derived from
+# kerrinz/UniXNU-zorn (Redmi K80) on 2026-12-21; SoC platform slice and archive
+# recipes are inherited as-is. Board-level diffs pending on-device bring-up:
+#   - panel: TCL CSOT C8 2K 3200x1440 (zorn panel model TBD from device tree)
+#   - touch IC: unknown on manet (zorn uses FT3683) - read IC ID at first boot
+#   - charging: 120W + dual Surge P2 + Surge G1 gauge (zorn: 90W scheme)
+#   - speaker amp IC: TBD (zorn uses dual CS35L43)
+#   - WiFi: manet WCN7851 vs zorn WCN7850 (same ath12k family, minor fw diffs)
+# Kernel-side zorn_* boot-args and build-zorn-*.py recipe names are kept for
+# now so the inherited native code keeps working; rename after first light.
+# Read by the unixnu build driver.
 # RAM boot only for the kernel image. [userdata] is the iPadOS 17.7.11 volume
 # file built by `unixnu build userdata`. Since the owner-requested 2026-11-01
 # dual-system reinstall it belongs to the dedicated64GiB unixnu partition.
@@ -13,12 +23,12 @@
 schema_version = 2
 
 [board]
-name = "zorn"
+name = "manet"
 soc = "SM8650"
 soc_source = "zorn-sm8650"
 os_profile = "ipados-17.7.11-21H461"
-description = "Redmi K80 12GB+256GB"
-kit = "zorn"
+description = "Redmi K70 Pro (skeleton, platform layer inherited from zorn)"
+kit = "manet"
 
 # Darwin 23.6 kernel. Same unpatched iPad7,1 / 17.7.11 image as UniXNU-sheng.
 # Use UNIXNU_IPSW or the debug builder --ipsw option for a local IPSW.
@@ -26,7 +36,7 @@ kit = "zorn"
 include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "AppleKeyStoreState", "RamBlock", "VerifiedRoot", "GopFramebuffer", "XnuPrelink", "DarwinBoot"]
 
 [device_tree]
-source = "device:dts/zorn.dts"
+source = "device:dts/manet.dts"
 include_dirs = ["soc:dts"]
 
 [ipsw]
@@ -59,7 +69,7 @@ name = "SystemOS"
 component = "Cryptex1,SystemOS"
 
 [kernel]
-defconfig = "zorn_union_defconfig"
+defconfig = "manet_union_defconfig"
 config_fragments = ["arch:configs/common.config"]
 # An explicit complete order replaces inherited arrays; see migration notes.
 patch_series = ["device:patches/xnu/series"]
@@ -149,7 +159,7 @@ ENABLE_SECUREBOOT = "0"
 DEVICE_MODEL = "0"
 MEMORY_PROTECTION = "TRUE"
 SHIP_MODE = "FALSE"
-BUILDID_STRING = "zorn-research"
+BUILDID_STRING = "manet-research"
 
 # Header parameters come from uefi-zorn Resources/Configs/zorn.toml.
 # Do not add a splash node here until the stock DTB is in hand: pineapple
@@ -160,7 +170,7 @@ BUILDID_STRING = "zorn-research"
 # menu file payload/EFI/UniXNU/unixnu.toml. The verified-root candidate now
 # omits the old restore initrd; rd=md0 is the dedicated unixnu OS container.
 [payload]
-volume = "ZORNESP"
+volume = "MANETESP"
 size_mib = 192
 loader = "firmware"
 title = "Boot XNU"
@@ -192,8 +202,8 @@ sleep-disabled = 1
 unixnu = "../UniXNU"
 
 [package.defconfig]
-"ipados-17.7.11-21H461" = "zorn_union_defconfig"
-"ios-26.6.2-23G90" = "zorn_ios26_defconfig"
+"ipados-17.7.11-21H461" = "manet_union_defconfig"
+"ios-26.6.2-23G90" = "manet_ios26_defconfig"
 
 [os_overrides."ios-26.6.2-23G90"]
 # The archived iPadOS prelink, payload and storage policy do not describe
@@ -211,7 +221,7 @@ board_id = 12
 fetch = ["KernelCache", "DeviceTree", "StaticTrustCache"]
 
 [os_overrides."ios-26.6.2-23G90".kernel]
-defconfig = "zorn_ios26_defconfig"
+defconfig = "manet_ios26_defconfig"
 config_fragments = []
 # The arm64e replay owns its source changes and object list. The generic
 # 4 KiB build and Darwin 23 patch series are not inputs to that replay.

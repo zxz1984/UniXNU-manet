@@ -1,3 +1,25 @@
+# UniXNU-manet（红米 K70 Pro）
+
+> **⚠️ 骨架声明（2026-12-21）**：本仓是 **Redmi K70 Pro（manet, SM8650）** 的 UniXNU 设备仓骨架，
+> 派生自 kerrinz/UniXNU-zorn @ `1f9e46f`（Redmi K80）。**未上机验证。**
+> - 已改：DTS/defconfig/board.toml 标识为 manet（详见下方"与 zorn 的关系"表）
+> - 保留 zorn 命名：`build-zorn-*.py` 组件、`zorn_*` 内核参数、uefi-zorn 路径（引用锁定，首次点亮后改名）
+> - 下文 zorn 的全部验收记录**均为 K80 的历史证据存档**，不是 manet 的验证结果
+> - 真机规矩：**禁止 `fastboot flash`**，bring-up 只用 `fastboot boot` 内存临时启动
+>
+> ### 与 zorn 的关系
+>
+> | 层 | 来源 | 状态 |
+> |----|------|------|
+> | SoC 平台切片 `soc/sm8650/` | 继承（同芯片） | 原样保留 |
+> | 板级组件 `build-zorn-*.py` ×9 | 继承 | 保留命名 |
+> | manet 板级差异 | 屏幕=华星C8 2K、触控 IC 未知、WiFi=WCN7851、充电=120W 澎湃P2×2+G1、功放 IC 待查 | 真机阶段逐项验证 |
+> | OS 路线 | 先 iOS 26.6.2（照 zorn 点亮）→ 再 macOS 27.3 profile（Apple ID 档位） | 规划 |
+
+---
+
+# 以下为 zorn（K80）原始 README 存档
+
 # UniXNU-zorn
 
 [English](README.md)

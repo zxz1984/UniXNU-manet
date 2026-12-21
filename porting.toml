@@ -1,3 +1,7 @@
+# MANET SKELETON NOTICE (2026-12-21): this file is the archived zorn (K80)
+# catalog record, kept as the reference for the Redmi K70 Pro (manet) port.
+# manet has NO on-device evidence yet; do not submit this record to the
+# upstream catalog as manet. Write a fresh manet record after first light.
 # Concise catalog entry;complete history is retained under docs/history/.
 schema_version = 1
 
