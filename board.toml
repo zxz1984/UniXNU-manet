@@ -184,8 +184,10 @@ chip_id = "8011"
 unique_chip_id = "required"
 packed_data_ramdisk = true
 persistent_data = true
-# zorn value kept (8GiB owned window) for first light; TODO(manet): with 24GB
-# DRAM consider raising to 0x400000000 (16GiB) after the platform is stable.
+# zorn value kept (8GiB owned window) for first light. Loader hard cap: 16 GiB
+# (accepted range 256 MiB..16 GiB in 2 MiB steps, UniXNU scripts/unixnu/devicetree.py
+# memory_size). TODO(manet): raise to 0x400000000 (16 GiB) once the platform is
+# stable; full 24 GiB needs an upstream loader cap lift, not a config change.
 owned_memory_size = "0x200000000"
 cpu_regs = "0"
 psci_method = "smc"
