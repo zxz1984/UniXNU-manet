@@ -283,7 +283,12 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
 # The Darwin 23 device patch series must not touch the xnu-12377 (Darwin 25)
 # tree; the macOS profile's os series already carries every xnu-12377 macOS
 # patch (machine config, union volume, boot shim, 16K alignment, ...).
-"patch_series" = ["arch:patches/xnu/series", "os:patches/xnu/series"]
+# The device xnu-12377 series runs first because the upstream macOS os series
+# was authored for sheng: zzz-boot-progress.patch quotes the XNU_SHENG_PMGR
+# block that the SM8550 SoC feed inserts into bsd/kern/bsd_init.c. manet
+# reproduces that guarded block (dead code on manet) via
+# manet-bsd-init-pmgr-slot.patch so the official series applies unmodified.
+"patch_series" = ["arch:patches/xnu/series", "device:patches/xnu-12377/series", "os:patches/xnu/series"]
 "archives" = [
   "build-corecrypto-14.py",
   "build-corecrypto-14.py --namespace",

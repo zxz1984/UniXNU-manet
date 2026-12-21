@@ -1,0 +1,11 @@
+# manet device-layer XNU patches for the macOS 27.3 profile, one per line in application order.
+#
+# The upstream macOS OS patch series
+# (UniXNU profiles/os/macos-27.3-26C5035r/patches/xnu/series) was authored for sheng and
+# assumes the SM8550 SoC feed's sheng-platform-power.patch ran before it: the
+# zzz-boot-progress.patch hunks at bsd/kern/bsd_init.c:780 quote the XNU_SHENG_PMGR block
+# that sheng-platform-power.patch inserts (patch index 7febaca6..5bc65a1e matches).
+# manet has no SM8550 SoC layer, so this slot patch inserts the identical guarded block
+# ahead of the OS series. On manet XNU_SHENG_PMGR is never defined, so the whole block
+# compiles out: no sheng pmgr code is referenced or linked, and kernel behaviour is unchanged.
+manet-bsd-init-pmgr-slot.patch
