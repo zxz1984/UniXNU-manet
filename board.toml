@@ -373,10 +373,11 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
 "trust_components" = ["StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,AppTrustCache"]
 "target" = "macos27"
 "build" = "26C5035r"
-# Direct NativeMetal Adreno plugin (AIR -> NIR -> ir3 -> PM4) staged to
-# /Library/GPUBundles; pass --gpu-backend m2v for the deprecated fallback.
-"gpu_addon" = true
-"gpu_backend" = "native"
+# GPU addon deferred (owner-approved 2026-12-21 route): the native Adreno
+# plugin build requires the per-device GPU kit include dir (sheng stages
+# drivers/Adreno740; manet's Adreno 750 kit lands at GPU bring-up on device).
+# v1 payload ships without it — first light on the CPU-rendered path.
+"gpu_addon" = false
 # The macOS seed keeps the Data template's owners, so it is made as root.
 "data_seed_tool" = "scripts/make-macos-data-seed.py"
 "skip_setup" = true
