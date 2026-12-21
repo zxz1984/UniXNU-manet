@@ -296,12 +296,17 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
   "component:ArmCpu",
   "component:SoftwareAES",
   "build-libpthread-kernel.py",
-  "build-zorn-aes.py",
-  "build-zorn-verified-root.py",
+  # zorn iOS audit scripts removed from the macOS profile (2026-12-21):
+  # build-zorn-aes.py audits the pinned iPad7,1/21H461 kernelcache,
+  # build-zorn-verified-root.py and build-zorn-data.py consume zorn
+  # device-run artifacts (out/zorn/verified-root, userdata-root.img,
+  # out/zorn/ram-data/seed.json) that manet cannot have before first light.
+  # macOS 27.3 uses the sheng recipe instead: source crypto bootstrap plus
+  # the upstream RamBlock component (defconfig: NATIVE_AES/ZORN_VERIFIED_ROOT
+  # off, NATIVE_RAM_BLOCK on).
   "component:RamBlock",
   "build-zorn-link-stubs.py",
   "build-zorn-ufs.py",
-  "build-zorn-data.py",
   "build-zorn-display.py",
   "build-zorn-pmgr.py",
   # Adreno740 kits intentionally deferred: the component is sheng's
