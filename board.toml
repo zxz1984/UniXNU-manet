@@ -289,6 +289,7 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
   "build-corecrypto-14.py --namespace",
   "component:ArmDTPlatform",
   "component:ArmCpu",
+  "component:SoftwareAES",
   "build-libpthread-kernel.py",
   "build-zorn-aes.py",
   "build-zorn-verified-root.py",
@@ -298,9 +299,9 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
   "build-zorn-data.py",
   "build-zorn-display.py",
   "build-zorn-pmgr.py",
-  "component:Adreno740",
-  "build-adreno740-kits.py",
-  "build-adreno740-accelerator.py",
+  # Adreno740 kits intentionally deferred: the component is sheng's
+  # (Sm8550Platform sources) and does not build against the zorn platform
+  # slice. GPU is the top bring-up risk; wire manet GPU kits on device.
   "component:AppleKeyStoreState",
 ]
 
@@ -315,9 +316,8 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
   "GopFramebuffer",
   "AppleKeyStoreState",
   "SoftwareAES",
-  "Adreno740",
-  "NativeMetal",
-  "QcomIris",
+  # Adreno740 / NativeMetal / QcomIris deferred until manet GPU bring-up:
+  # Adreno740 needs Sm8550Platform sources absent from the zorn slice.
   "QcaBluetooth",
   "QcomDwc3",
   "QcomGeniSpi",

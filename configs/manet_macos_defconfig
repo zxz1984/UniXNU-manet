@@ -41,8 +41,12 @@ CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/zorn-stubs/libZornLin
 CONFIG_XNU_ARM64_16K_PAGES=y
 # macOS kernel collection uses chained fixups (sheng macOS parity).
 CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
-# NativeMetal Adreno kernel-side driver (SM8650 = Adreno 750, same family).
-CONFIG_XNU_NATIVE_ADRENO=y
+# NativeMetal Adreno kernel-side driver: deferred until manet GPU bring-up.
+# The Adreno740 component (sheng) needs Sm8550Platform sources absent from
+# the zorn slice; wire CONFIG_XNU_NATIVE_ADRENO with the manet GPU kits on
+# device. GPU acceleration is the top bring-up risk and is explicitly not
+# part of the v1 kernel smoke.
+# CONFIG_XNU_NATIVE_ADRENO is not set
 
 # Isolated writable RAM Data; fixed manet macOS Data volume UUID so the
 # kernel and a later make-macos-data-seed.py run agree without a rebuild.
