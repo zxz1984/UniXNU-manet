@@ -57,6 +57,16 @@ on:
       - 'patches/**'
       - 'feeds.toml'
       - 'unixnu.lock'
+  # Scheduled auto-retries (2026-12-21): runs 9 and 8 were cancelled with
+  # "not acquired by Runner" during US daytime peak (Beijing evening).
+  # UTC 05:14 / 08:14 = Beijing 13:14 / 16:14 = US East 00:14 / 03:14,
+  # the lowest-demand window for hosted macOS runners. The :14 minute
+  # offset avoids the top-of-hour scheduling stampede. Scheduled runs use
+  # the dispatch defaults (steps=kernel smoke). Remove these lines once
+  # the kernel smoke passes.
+  schedule:
+    - cron: '14 5 * * *'
+    - cron: '14 8 * * *'
 
 permissions:
   contents: read
