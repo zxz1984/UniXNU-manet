@@ -21,7 +21,7 @@
 | 项 | 值 | 说明 |
 |----|-----|------|
 | unixnu 分区 | **200 GiB**（机主已拍板） | 最终形态 = Ubuntu + macOS 双系统，空间充裕（见下方"最终形态"） |
-| Data 卷 | 首版点亮先用 8GB 快速验证 → 点亮后放大到 **100~170GB** | macOS 档位的舒适配置 |
+| Data 卷 | 首版点亮先用 8GB 快速验证 → 稳定后固定 UUID 重做 **150GiB** seed | sheng 默认 210GiB 在 200GiB 分区里放不下，已按 manet 重算（根镜像 ~20GB + Data 150GiB，留余量）；`--volume-uuid` 固定后换 seed 不用重编内核 |
 | 内存 | **24GB LPDDR5X**（比 zorn 的 12GB 翻倍） | macOS 内核窗口后续可从 8GB 提到 16GB，体验上限显著高于 sheng 平板 |
 
 要点：
