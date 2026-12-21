@@ -1,0 +1,44 @@
+{
+  "_manet_note": "MANET TEMPLATE (2026-12-21): 200 GiB unixnu partition plan for Redmi K70 Pro 24GB+1TB. Fields marked TODO-BACKFILL-FROM-DEVICE must be filled from the real device AFTER the partition is created (sgdisk / parted output + /sys/class/block). Do NOT submit any task with TODO values. Nothing references this file yet; it becomes authoritative at the iOS 26 persistent-storage stage.",
+  "schema_version": 1,
+  "name": "unixnu200",
+  "serial": "TODO-BACKFILL-FROM-DEVICE",
+  "product": "manet",
+  "slot": "a",
+  "partition": {
+    "name": "unixnu",
+    "linux_by_name": "/dev/block/by-name/unixnu",
+    "type_guid": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+    "unique_guid": "TODO-BACKFILL-FROM-DEVICE",
+    "first_lba": "TODO-BACKFILL-FROM-DEVICE",
+    "last_lba": "TODO-BACKFILL-FROM-DEVICE",
+    "lba_bytes": 4096,
+    "bytes": 214748364800
+  },
+  "system": {
+    "format": "SHNGROOT",
+    "image_bytes": "TODO-FROM-BUILD-OUTPUT",
+    "image_sha256": "TODO-FROM-BUILD-OUTPUT",
+    "runtime_readonly": true
+  },
+  "Data": {
+    "profile": "8g",
+    "_data_note": "relative_first_lba / pages / window_blocks / bitmap_blocks copied from the zorn 8g profile (same profile geometry); verify against seed-data-grow output at build time. volume_uuid and seed_sha256 are per-device generated values.",
+    "relative_first_lba": 4194304,
+    "pages": 2097152,
+    "window_blocks": 2097217,
+    "bitmap_blocks": 64,
+    "volume_uuid": "TODO-GENERATED-AT-BUILD",
+    "seed_sha256": "TODO-GENERATED-AT-BUILD"
+  },
+  "log": {
+    "relative_lba": "TODO-VERIFY-AT-BUILD",
+    "blocks": 1
+  },
+  "native_selection": {
+    "environment": "TODO(manet): manet-native storage profile env/define wiring happens at the iOS 26 stage; zorn used UNIXNU_ZORN_STORAGE_PROFILE=unixnu64 + ZORN_UNIXNU64=1",
+    "define": "TODO(manet)",
+    "Android_userdata_fallback": false
+  },
+  "scope": "planned exact dedicated partition: 200GiB unixnu partition, initial 8GiB logical Data (grow target 100-170GiB after first light); not a boot/I/O authorization"
+}
