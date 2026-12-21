@@ -1,0 +1,205 @@
+# manet macOS lab — full macOS 27.3 build for Redmi K70 Pro (SM8650).
+#
+# Route decision 2026-12-21 (owner-approved): direct macOS 27.3 mainline.
+# Modeled on UniXNU-sheng's macos-lab.yml, with the v1 scope stated honestly:
+#   - The generic UniXNU pipeline (defconfig -> fetch -> kernel -> package)
+#     runs as-is; upstream .github/workflows/macos.yml remains the lighter
+#     kernel-only smoke path.
+#   - sheng's device-local scripts (scripts/prepare-macos-install.py,
+#     scripts/package.sh with per-RAM boot images and root policies) are NOT
+#     ported yet. First-light packing follows uefi-manet/scripts, so the
+#     package stage here produces the generic images and manifest; the
+#     RAM-variant / install-seed packing lands at bring-up.
+#   - Secrets: UNIXNU_UNIQUE_CHIP_ID is required for the payload stage (the
+#     board marks unique_chip_id = "required"; see the upstream macos.yml
+#     check). UNIXNU_LAB_PASSWORD is only needed once a skip-setup flow is
+#     ported from sheng.
+#
+# Real-device discipline: this workflow never flashes anything. Images are
+# boot-tested exclusively via `fastboot boot` (RAM boot, no flash).
+
+name: manet macOS lab
+
+on:
+  workflow_dispatch:
+    inputs:
+      core_ref:
+        description: UniXNU core branch or commit (empty matches this branch name if present, else main)
+        type: string
+        default: ""
+      xcode:
+        description: Xcode major version to select on the runner
+        type: choice
+        options: ["26.6", "26.5", "26.4"]
+        default: "26.6"
+      steps:
+        description: Build depth (kernel = smoke, package = full generic images)
+        type: choice
+        options: ["kernel", "package"]
+        default: "kernel"
+      gpu_backend:
+        description: GPU addon backend for the package stage
+        type: choice
+        options: ["native", "m2v"]
+        default: "native"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manet-macos-lab-${{ github.ref }}-${{ inputs.steps }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    runs-on: macos-26
+    timeout-minutes: 360
+    env:
+      UNIXNU_IPSW_JOBS: 16
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      GITHUB_TOKEN: ${{ github.token }}
+      UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+      UNIXNU_GPU_BACKEND: ${{ inputs.gpu_backend }}
+    steps:
+      - name: Resolve refs
+        id: refs
+        env:
+          INPUT_CORE_REF: ${{ inputs.core_ref }}
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          resolve_ref() {
+            local repo="$1"
+            local override="$2"
+            if [ -n "$override" ]; then
+              echo "$override"
+              return
+            fi
+            if [ -n "$BRANCH_NAME" ] && git ls-remote --exit-code --heads "https://github.com/$repo.git" "$BRANCH_NAME" >/dev/null 2>&1; then
+              echo "$BRANCH_NAME"
+            else
+              echo "main"
+            fi
+          }
+          CORE_REF=$(resolve_ref "UniXNU/UniXNU" "$INPUT_CORE_REF")
+          {
+            echo "core_ref=$CORE_REF"
+            echo "work_dir=out/manet/macos-27.3-26C5035r/manet_macos"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out device sources
+        uses: actions/checkout@v4
+        with:
+          path: device
+          submodules: recursive
+
+      - name: Check out core sources
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: ${{ steps.refs.outputs.core_ref }}
+          path: UniXNU
+          submodules: recursive
+
+      - name: Check out firmware sources
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/uefi-manet
+          ref: main
+          path: uefi-manet
+          submodules: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Select Xcode
+        run: |
+          XCODE_DEV=""
+          if [ -d "/Applications/Xcode_${{ inputs.xcode }}.app/Contents/Developer" ]; then
+            XCODE_DEV="/Applications/Xcode_${{ inputs.xcode }}.app/Contents/Developer"
+          else
+            LATEST=$(ls -d /Applications/Xcode_${{ inputs.xcode }}.*.app 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -n "$LATEST" ] && [ -d "$LATEST/Contents/Developer" ]; then
+              XCODE_DEV="$LATEST/Contents/Developer"
+            elif [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
+              XCODE_DEV="/Applications/Xcode.app/Contents/Developer"
+            fi
+          fi
+          [ -n "$XCODE_DEV" ] || { echo "No usable Xcode installation found under /Applications" >&2; exit 1; }
+          echo "DEVELOPER_DIR=$XCODE_DEV" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$XCODE_DEV" xcodebuild -version
+          DEVELOPER_DIR="$XCODE_DEV" xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install build tools
+        run: |
+          brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup unifdef openssl@3 zstd blacktop/tap/ipsw glslang
+          LLVM_PREFIX=$(brew --prefix llvm)
+          LLD_PREFIX=$(brew --prefix lld)
+          BISON_PREFIX=$(brew --prefix bison)
+          # Keep Homebrew llvm OFF PATH so Xcode clang compiles XNU/macOS cleanly.
+          {
+            echo "$HOME/.cargo/bin"
+            echo "$BISON_PREFIX/bin"
+          } >> "$GITHUB_PATH"
+          TOOLCHAIN_DIR="$(pwd)/uefi-toolchain"
+          mkdir -p "$TOOLCHAIN_DIR"
+          for name in clang llvm-lib llvm-rc llvm-nm llvm-objcopy; do
+            ln -sf "$LLVM_PREFIX/bin/$name" "$TOOLCHAIN_DIR/$name"
+          done
+          ln -sf "$LLD_PREFIX/bin/lld-link" "$TOOLCHAIN_DIR/lld-link"
+          echo "CLANG_BIN=$TOOLCHAIN_DIR/" >> "$GITHUB_ENV"
+          rustup toolchain install stable --profile minimal --component rust-src
+          rustup default stable
+
+      - name: Prepare installation
+        working-directory: UniXNU
+        env:
+          UNIXNU_ROOT: ${{ github.workspace }}/UniXNU
+        run: |
+          ./unixnu defconfig manet_macos_defconfig -D ../device --os macos-27
+          ./unixnu fetch --os macos-27
+
+      - name: Build kernel
+        working-directory: UniXNU
+        run: |
+          ./unixnu kernel -D ../device --os macos-27 -j 8
+
+      - name: Build package (generic images)
+        if: inputs.steps == 'package'
+        working-directory: UniXNU
+        run: |
+          ./unixnu package -D ../device --os macos-27 --uefi ../uefi-manet
+
+      - name: Stage artifacts
+        if: always()
+        env:
+          WORK_DIR: ${{ steps.refs.outputs.work_dir }}
+          BUILD_STEPS: ${{ inputs.steps }}
+        run: |
+          mkdir -p artifacts
+          [ -f "UniXNU/$WORK_DIR/kernel/kernel.macho" ] && cp "UniXNU/$WORK_DIR/kernel/kernel.macho" artifacts/
+          [ -f "UniXNU/$WORK_DIR/kernel/build.log" ] && cp "UniXNU/$WORK_DIR/kernel/build.log" artifacts/ || true
+          if [ "$BUILD_STEPS" = "package" ]; then
+            find "UniXNU/$WORK_DIR" -maxdepth 2 -name 'boot*.img' -exec cp {} artifacts/ \; || true
+            [ -f "UniXNU/$WORK_DIR/payload/payload.img" ] && cp "UniXNU/$WORK_DIR/payload/payload.img" artifacts/ || true
+            [ -f "UniXNU/$WORK_DIR/package.manifest.json" ] && cp "UniXNU/$WORK_DIR/package.manifest.json" artifacts/ || true
+            [ -f "UniXNU/$WORK_DIR/runtime/data.dbr" ] && cp "UniXNU/$WORK_DIR/runtime/data.dbr" artifacts/ || true
+          fi
+          ls -la artifacts/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: manet-macos-27-${{ inputs.steps }}
+          path: artifacts/
+          compression-level: 0
+          retention-days: 3
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: manet-build-logs-${{ inputs.steps }}
+          path: |
+            UniXNU/out/manet/*/*/logs/*.log
+            UniXNU/out/manet/*/*/tree/build/**/*.log
+          retention-days: 3

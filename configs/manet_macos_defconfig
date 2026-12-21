@@ -1,0 +1,54 @@
+# macOS 27.3 (26C5035r) kernel configuration for Redmi K70 Pro (manet).
+# Route decision 2026-12-21 (owner-approved): direct macOS 27.3 mainline.
+# Derived from manet_union_defconfig (zorn SM8650 platform layer) with the
+# macOS-27.3 deltas taken from sheng_macos_defconfig (UniXNU-sheng, the only
+# public macOS 27.3 reference). First-light skeleton: Adreno 750 kit tuning,
+# ADSP reservation, touch/fingerprint behavior land at bring-up.
+# CONFIG_XNU_* becomes XNU_* for the kernel build scripts.
+
+CONFIG_XNU_BUILD_ARCHIVES=y
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+CONFIG_XNU_NATIVE_PAN=y
+CONFIG_XNU_NATIVE_AES=y
+CONFIG_XNU_NATIVE_AES_ARCHIVE="{tree}/build/native-aes/libSoftwareAES.a"
+# sheng macOS 27.3 disables the runtime CS hash cache (cshash path differs).
+# CONFIG_XNU_NATIVE_CS_HASH_CACHE is not set
+CONFIG_XNU_TRUST_CACHE_RUNTIME=y
+CONFIG_XNU_ZORN_VERIFIED_ROOT=y
+CONFIG_XNU_VERIFIED_ROOT_PROBE=y
+CONFIG_XNU_VERIFIED_ROOT_ARCHIVE="{tree}/build/zorn-verified-root/libZornVerifiedRoot.a"
+CONFIG_XNU_OWNER_ROOT_AUDIT=y
+CONFIG_XNU_OWNER_ROOT_TRUST=y
+CONFIG_XNU_OWNER_CACHE_MOUNT=y
+CONFIG_XNU_OWNER_CACHE_STARTUP=y
+CONFIG_XNU_OWNER_BOOT_MANIFEST=y
+# CONFIG_XNU_OWNER_CACHE_CARRIER is not set
+CONFIG_XNU_OWNER_UNION_SYSTEMOS=y
+# NativeUfs pulls in verified-root, boot progress and IOBlockStorageDevice.
+# The board uses its own bounded UFS transport instead of this full driver.
+# CONFIG_XNU_NATIVE_UFS is not set
+# macOS 27.3 bootstraps crypto from source (sheng macOS parity).
+CONFIG_XNU_CRYPTO_BOOTSTRAP="source"
+# libZornLinkStubs/libZornUfs/libZornPlatformPower are built by the macOS
+# override archives (build-zorn-link-stubs/ufs/pmgr.py) against this kernel.
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/zorn-stubs/libZornLinkStubs.a -Wl,-force_load,{tree}/build/zorn-ufs/libZornUfs.a -Wl,-force_load,{tree}/build/zorn-pmgr/libZornPlatformPower.a"
+# CONFIG_XNU_ARMVIRT_PLATFORM is not set
+# CONFIG_XNU_SHENG_PMGR is not set
+# macOS 27.3 runs 16 KiB CPU pages (arm64e profile; sheng macOS parity).
+CONFIG_XNU_ARM64_16K_PAGES=y
+# macOS kernel collection uses chained fixups (sheng macOS parity).
+CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
+# NativeMetal Adreno kernel-side driver (SM8650 = Adreno 750, same family).
+CONFIG_XNU_NATIVE_ADRENO=y
+
+# Isolated writable RAM Data; fixed manet macOS Data volume UUID so the
+# kernel and a later make-macos-data-seed.py run agree without a rebuild.
+CONFIG_XNU_NATIVE_RAM_BLOCK=y
+CONFIG_XNU_OWNER_DATA_MOUNT=y
+CONFIG_XNU_OWNER_DATA_VOLUME_UUID="EDAC8318-D21D-4AAA-B0F4-43FB52D14987"
+
+# Isolated display lifecycle and CPU presentation experiment.
+CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y

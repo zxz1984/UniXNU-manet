@@ -26,8 +26,12 @@ schema_version = 2
 name = "manet"
 soc = "SM8650"
 soc_source = "zorn-sm8650"
-os_profile = "ipados-17.7.11-21H461"
-description = "Redmi K70 Pro (skeleton, platform layer inherited from zorn)"
+# Route decision 2026-12-21 (owner-approved): direct macOS 27.3 mainline.
+# The default profile is macOS; the verified iPadOS 17.7.11 stack stays as
+# the diagnostic build via `--os 17`. Upstream macos.yml does not pass --os,
+# so the macOS override only engages when os_profile is macOS (profiles.py).
+os_profile = "macos-27.3-26C5035r"
+description = "Redmi K70 Pro 24GB+1TB (skeleton, platform layer inherited from zorn)"
 kit = "manet"
 
 # Darwin 23.6 kernel. Same unpatched iPad7,1 / 17.7.11 image as UniXNU-sheng.
@@ -39,34 +43,20 @@ include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "AppleKeyStoreState", "RamB
 source = "device:dts/manet.dts"
 include_dirs = ["soc:dts"]
 
-[ipsw]
-url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
-product = "iPad7,1"
-version = "17.7.11"
-build = "21H461"
-device_class = "j120ap"
-chip_id = 0x8011
-board_id = 12
-fetch = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache"]
+# [ipsw] moved into os_overrides."ipados-17.7.11-21H461" (2026-12-21). The
+# macOS profile supplies the UniversalMac_27.3_26C5035r ipsw itself; a
+# board-level [ipsw] would clobber it during the profile merge and `remove`
+# cannot restore profile values.
 
-[ipsw.sha256]
-"044-76040-038.dmg" = "3f99b859c9728379110b66657c7b15285bcb1925ad8b5726542e2cdcf8b1028d"
-"044-76034-038.dmg" = "b4908cde41d23e6bc05e6af51a2c9eeb00cf0f863a6a18b1600c96a3fd70414f"
-
-# Capacity-relative geometry of dedicated unixnu64 (16777216 blocks).
-# These are not absolute GPT LBAs. Actual identity is storage/unixnu64.json.
+# Capacity-relative geometry of the dedicated unixnu partition. These are not
+# absolute GPT LBAs; actual identity is storage/unixnu200.json (200 GiB plan,
+# LBAs/serial backfilled from the device at real-device stage). The windows
+# array is per-OS: the macOS profile supplies OS/SystemOS/App, and the
+# iPadOS 17 OS/SystemOS windows live in the ipados-17.7.11 override.
 [userdata]
 first_lba = 0
 last_lba = 16777215
 lba_bytes = 4096
-
-[[userdata.windows]]
-name = "OS"
-component = "OS"
-
-[[userdata.windows]]
-name = "SystemOS"
-component = "Cryptex1,SystemOS"
 
 [kernel]
 defconfig = "manet_union_defconfig"
@@ -92,47 +82,9 @@ archives = [
   "build-zorn-pmgr.py",
 ]
 
-# Same restore image and prelink pins as UniXNU-sheng. The addresses belong
-# to that iPad7,1 kernelcache, not to the zorn Mach-O.
-[kernel.prelink]
-tool = "kits/XnuPrelink/emit_prelink.py"
-kernel = "build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf"
-kernelcache_sha256 = "f18b4df865405f2a287b84977d7aca745e056d656d9fc9df1662970ce2969de7"
-slide = "-0x1000000"
-early_security_init = "com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0"
-roots = [
-  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
-  "com.apple.driver.AppleARMPlatform",
-  "com.apple.driver.AppleARMWatchdogTimer",
-  "com.apple.driver.AppleAudioClockLibs",
-  "com.apple.driver.AppleEffaceableStorage",
-  "com.apple.driver.AppleIISController",
-  "com.apple.driver.AppleM2ScalerCSCDriver",
-  "com.apple.driver.AppleMobileFileIntegrity",
-  "com.apple.driver.ApplePMGR",
-  "com.apple.driver.IODARTFamily",
-  "com.apple.filesystems.apfs",
-  "com.apple.iokit.CoreAnalyticsFamily",
-  "com.apple.iokit.IOAVFamily",
-  "com.apple.iokit.IOAudio2Family",
-  "com.apple.iokit.IOCECFamily",
-  "com.apple.iokit.IOCryptoAcceleratorFamily",
-  "com.apple.iokit.IOGPUFamily",
-  "com.apple.iokit.IOHDCPFamily",
-  "com.apple.iokit.IOMobileGraphicsFamily",
-  "com.apple.iokit.IOReportFamily",
-  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
-  "com.apple.iokit.IOStorageFamily",
-  "com.apple.iokit.IOSurface",
-  "com.apple.kec.Libm",
-  "com.apple.kec.corecrypto",
-  "com.apple.kext.AppleMatch",
-  "com.apple.kext.CoreTrust",
-  "com.apple.security.AppleImage4",
-  "com.apple.security.sandbox",
-  "com.apple.iokit.IOHIDFamily",
-  "com.apple.iokit.IOHIDEventDriver",
-]
+# [kernel.prelink] moved into os_overrides."ipados-17.7.11-21H461" (2026-12-21).
+# The macOS profile supplies its own prelink pins (mac17j kernelcache, no
+# slide); a board-level prelink table would clobber them during the merge.
 
 [firmware]
 config = "zorn"
@@ -206,7 +158,9 @@ sleep-disabled = 1
 unixnu = "../UniXNU"
 
 [package.defconfig]
+"macos-27.3-26C5035r" = "manet_macos_defconfig"
 "ipados-17.7.11-21H461" = "manet_union_defconfig"
+# Archived with the progressive route (2026-12-21): reachable only via --os 26.
 "ios-26.6.2-23G90" = "manet_ios26_defconfig"
 
 [os_overrides."ios-26.6.2-23G90"]
@@ -237,3 +191,190 @@ include = []
 
 [os_overrides."ios-26.6.2-23G90".package]
 release_backend = "scripts/build-ios26-release.py"
+
+# ---------------------------------------------------------------------------
+# iPadOS 17.7.11 diagnostic build (`./unixnu ... --os 17`, route decision
+# 2026-12-21: no longer a milestone, kept as the verified fallback). The three
+# tables below moved here from the board top level when the default profile
+# became macOS 27.3: the macOS profile supplies its own ipsw/prelink/windows,
+# and board-level values for those tables would clobber them for every
+# profile (remove cannot restore profile values after the merge).
+["os_overrides"."ipados-17.7.11-21H461".ipsw]
+url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
+product = "iPad7,1"
+version = "17.7.11"
+build = "21H461"
+device_class = "j120ap"
+chip_id = 0x8011
+board_id = 12
+fetch = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache"]
+
+["os_overrides"."ipados-17.7.11-21H461".ipsw.sha256]
+"044-76040-038.dmg" = "3f99b859c9728379110b66657c7b15285bcb1925ad8b5726542e2cdcf8b1028d"
+"044-76034-038.dmg" = "b4908cde41d23e6bc05e6af51a2c9eeb00cf0f863a6a18b1600c96a3fd70414f"
+
+# Same restore image and prelink pins as UniXNU-sheng. The addresses belong
+# to that iPad7,1 kernelcache, not to the zorn Mach-O.
+["os_overrides"."ipados-17.7.11-21H461".kernel.prelink]
+tool = "kits/XnuPrelink/emit_prelink.py"
+kernel = "build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf"
+kernelcache_sha256 = "f18b4df865405f2a287b84977d7aca745e056d656d9fc9df1662970ce2969de7"
+slide = "-0x1000000"
+early_security_init = "com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0"
+roots = [
+  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+  "com.apple.driver.AppleARMPlatform",
+  "com.apple.driver.AppleARMWatchdogTimer",
+  "com.apple.driver.AppleAudioClockLibs",
+  "com.apple.driver.AppleEffaceableStorage",
+  "com.apple.driver.AppleIISController",
+  "com.apple.driver.AppleM2ScalerCSCDriver",
+  "com.apple.driver.AppleMobileFileIntegrity",
+  "com.apple.driver.ApplePMGR",
+  "com.apple.driver.IODARTFamily",
+  "com.apple.filesystems.apfs",
+  "com.apple.iokit.CoreAnalyticsFamily",
+  "com.apple.iokit.IOAVFamily",
+  "com.apple.iokit.IOAudio2Family",
+  "com.apple.iokit.IOCECFamily",
+  "com.apple.iokit.IOCryptoAcceleratorFamily",
+  "com.apple.iokit.IOGPUFamily",
+  "com.apple.iokit.IOHDCPFamily",
+  "com.apple.iokit.IOMobileGraphicsFamily",
+  "com.apple.iokit.IOReportFamily",
+  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
+  "com.apple.iokit.IOStorageFamily",
+  "com.apple.iokit.IOSurface",
+  "com.apple.kec.Libm",
+  "com.apple.kec.corecrypto",
+  "com.apple.kext.AppleMatch",
+  "com.apple.kext.CoreTrust",
+  "com.apple.security.AppleImage4",
+  "com.apple.security.sandbox",
+  "com.apple.iokit.IOHIDFamily",
+  "com.apple.iokit.IOHIDEventDriver",
+]
+
+["os_overrides"."ipados-17.7.11-21H461".userdata]
+windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "Cryptex1,SystemOS" }]
+
+# ---------------------------------------------------------------------------
+# macOS 27.3 mainline (default profile since 2026-12-21). Modeled on
+# UniXNU-sheng's proven os_overrides."macos-27.3-26C5035r" (the only public
+# macOS 27.3 device). Sheng-specific recipes are intentionally absent —
+# source storage, audio HAL, fingerprint and firmware staging are per-device
+# bring-up work, added here only after they exist for manet.
+["os_overrides"."macos-27.3-26C5035r"]
+# Keys the board sets for the iPadOS diagnostic path that must not leak into
+# the macOS build: ipad_identity would fight the Mac17,11 identity the macOS
+# profile installs, and the pinned iPadOS trust cache hash is meaningless here.
+"remove" = [
+  "payload.adt.ipad_identity",
+  "payload.trust_cache_sha256",
+]
+
+["os_overrides"."macos-27.3-26C5035r"."arch"]
+# sheng macOS runs 16 KiB CPU pages; the iPadOS 17 diagnostic path stays 4K.
+"page_size" = 16384
+
+["os_overrides"."macos-27.3-26C5035r"."kernel"]
+"defconfig" = "manet_macos_defconfig"
+"config_fragments" = ["arch:configs/common.config", "os:configs/macos.config"]
+# The Darwin 23 device patch series must not touch the xnu-12377 (Darwin 25)
+# tree; the macOS profile's os series already carries every xnu-12377 macOS
+# patch (machine config, union volume, boot shim, 16K alignment, ...).
+"patch_series" = ["arch:patches/xnu/series", "os:patches/xnu/series"]
+"archives" = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "component:ArmDTPlatform",
+  "component:ArmCpu",
+  "build-libpthread-kernel.py",
+  "build-zorn-aes.py",
+  "build-zorn-verified-root.py",
+  "component:RamBlock",
+  "build-zorn-link-stubs.py",
+  "build-zorn-ufs.py",
+  "build-zorn-data.py",
+  "build-zorn-display.py",
+  "build-zorn-pmgr.py",
+  "component:Adreno740",
+  "build-adreno740-kits.py",
+  "build-adreno740-accelerator.py",
+  "component:AppleKeyStoreState",
+]
+
+["os_overrides"."macos-27.3-26C5035r"."components"]
+"include" = [
+  "ArmDTPlatform",
+  "ArmCpu",
+  "XnuPrelink",
+  "DarwinBoot",
+  "VerifiedRoot",
+  "RamBlock",
+  "GopFramebuffer",
+  "AppleKeyStoreState",
+  "SoftwareAES",
+  "Adreno740",
+  "NativeMetal",
+  "QcomIris",
+  "QcaBluetooth",
+  "QcomDwc3",
+  "QcomGeniSpi",
+]
+
+["os_overrides"."macos-27.3-26C5035r"."payload"]
+# macOS kernel collection + Data seed + GPU addon need more ESP than the
+# iPadOS 17 payload; sheng's proven macOS value.
+"size_mib" = 256
+# sheng's proven macOS 27.3 command line, minus fingerprint=1 (manet's touch
+# and fingerprint ICs are read at first light). The macOS-only switches are
+# built into package/BootWatchdogPolicy.c so this stays under 1000 bytes.
+"kernel_args" = ["debug=0x14e", "kt_fixed_zones=120", "-no_slto_panic", "use_contiguous_hint=0", "native-source-storage=1", "native-ufs-root=1", "offline-mobile-graphics-load=1", "offline-mobile-graphics-client=1", "offline-legacy-register=1", "offline-legacy-gop=1", "offline-legacy-unit-scale=2", "offline-legacy-pm=1", "offline-legacy-validate=1", "offline-legacy-transfer=1", "offline-legacy-phase=4", "offline-key-events=1", "aks=1", "aks-sls=3", "aks-data-identity=2", "offline-hid-input=1", "offline-hid-home=1", "touch=4", "touch-hid=1", "touch-split=1", "buttons=1", "keyboard=1", "log=1", "smp=1", "armcpu-spi-ipi=1", "armcpu-self-ipi=1", "data-persist=2", "backlight=1", "cpufreq=4", "dpu-scanout=2", "dpu-ubwc=2", "no-lc=1", "vsync=120", "vsync-fixed=1", "usb=1", "adsp=2", "audio=4", "wifi=5", "apfs-boot-shim=1", "ethernet=1", "bluetooth=1", "awdl=1", "als=2", "fb-half=2", "gpu-power=9", "gpu-metal=1", "fb-gpu=1", "fb-bgra=1", "gpu-dcvs=1", "gpu-addon=1", "timebase-hz=24000000", "ca-triple-buffer=1", "uefi-watchdog=1", "vm_compression_limit=163840", "ci-mps=0"]
+
+["os_overrides"."macos-27.3-26C5035r"."payload"."adt"]
+# T6050, the chip of Mac17,11; the macOS profile provides root/product/chosen
+# identity, boot-uuid and SIP policy. owned_memory_size stays at the inherited
+# 8 GiB bootstrap window (see top-level [payload.adt]) until the 16/24 GiB
+# milestones; excluded-ranges and loader-inputs reporting are the groundwork.
+"chip_id" = "6050"
+"owned_memory_excluded_ranges" = 64
+"loader_inputs" = true
+
+["os_overrides"."macos-27.3-26C5035r"."payload"."runtime"]
+"target" = "macos27"
+"build" = "26C5035r"
+# Direct NativeMetal Adreno plugin (AIR -> NIR -> ir3 -> PM4) staged to
+# /Library/GPUBundles; pass --gpu-backend m2v for the deprecated fallback.
+"gpu_addon" = true
+"gpu_backend" = "native"
+# The macOS seed keeps the Data template's owners, so it is made as root.
+"data_seed_tool" = "scripts/make-macos-data-seed.py"
+"skip_setup" = true
+# manet's 200 GiB unixnu partition: ~20 GiB root image + 150 GiB Data + log
+# reserve; sheng's 210 GiB does not fit (bringup plan section 2).
+"data_gib" = 150
+# The owner apfs_boot_util for the read-only root container (launchd mount
+# phase 1/2, with apfs-boot-shim=1).
+"boot_shims" = true
+"wifi_target" = "macos27"
+"bluetooth_target" = "macos27"
+
+["os_overrides"."macos-27.3-26C5035r"."bootimg"]
+"template" = false
+"max_image_bytes" = 202375168
+
+# Qualcomm-platform ADT knobs sheng carries at top level (no Apple PMGR/SEP,
+# no CTRR on this SoC). Kept in the macOS override so the iPadOS 17
+# diagnostic path is untouched.
+["os_overrides"."macos-27.3-26C5035r"."adt"."defaults"."u32"]
+# AMFI must not wait for an ApplePMGRNub on a board without Apple PMGR.
+"vmm-present" = 1
+# xsmall CONFIG_VNODES clips desiredvnodes; the macOS desktop keeps ~2k-30k
+# vnodes live and vnode jetsam would kill daemons without this headroom.
+"kern.maxvnodes" = 32768
+
+["os_overrides"."macos-27.3-26C5035r"."adt"."chosen"."u32"]
+# No CTRR on SM8650: kernel text stays writable by hardware, which XNU must
+# be told (iBoot writes this on Apple SoCs).
+"kernel-ctrr-to-be-enabled" = 0
