@@ -115,5 +115,19 @@ manet 仓的 `package.yml` 已按此修正：保留公开的 preflight（DTS 编
 
 1. `fastboot getvar product` 确认 `manet`（防呆）
 2. 确认分区布局（Ubuntu 装在哪、unixnu 建了没）
-3. 触发公开 CI 构建第一版 iPadOS 17 镜像
+3. 触发公开 CI 构建第一版镜像
 4. `fastboot boot` 首次点亮，抓 UEFI 日志
+
+## 八、macOS 27.3 主线骨架落地（2026-12-21，commit 43b5f37）
+
+直接 macOS 路线的配置骨架已写完并本地验证（defconfig/status/tree 双档全绿）：
+
+- **board.toml**：`os_profile` 翻转为 `macos-27.3-26C5035r`（上游 macos.yml 不带 `--os`，翻转后 CI 默认即 macOS）。实测 merge 语义后采用**最小反转**：顶层保留 iPadOS 17 平台值（kernel/components/payload 基座），仅把会被 macOS profile 值冲突的三个表（`[ipsw]`、`[kernel.prelink]`、`[userdata]` 窗口）挪进 `os_overrides."ipados-17.7.11-21H461"`——因为 board 层值会在合并时盖掉 profile 值，且 `remove` 无法恢复已被盖掉的 profile 值。macOS 用完整 override + remove（`payload.adt.ipad_identity`、`payload.trust_cache_sha256`）。
+- **configs/manet_macos_defconfig**：manet 平台层 + sheng macOS 差异（16K 页、chained fixups、native adreno、crypto bootstrap=source、CS hash cache 关闭）；Data volume UUID 固定为 manet 专属 `EDAC8318-D21D-4AAA-B0F4-43FB52D14987`（之后 make-macos-data-seed.py 与内核一致，免重编）。
+- **macOS override 关键值**：ADT `chip_id=6050`（T6050/Mac17,11）、`owned_memory_size` 沿用顶层 8GiB 起步 + excluded_ranges=64 + loader_inputs=true（24GiB 里程碑地基）；runtime `target=macos27`、`data_gib=150`（200GiB 分区重算）、`gpu_addon=true` + `gpu_backend=native`（NativeMetal 直连）；payload 256MiB + sheng 验证过的 macOS 27.3 内核参数（去掉 fingerprint=1，manet 触控/指纹 IC 待真机读）；ADT 补 `vmm-present=1`、`kernel-ctrr-to-be-enabled=0`、`kern.maxvnodes=32768`（高通平台通用，sheng 同款）。
+- **组件链**：`component:Adreno740`（Adreno 家族内核驱动，macOS ABI 齐全）+ `build-adreno740-kits/accelerator.py` + `component:NativeMetal`；UFS/显示/电源继续走 zorn 配方（build-zorn-ufs/display/pmgr 等）。⚠️ SM8650 的 Adreno 750 kit 适配是真机阶段第一项内核工作。
+- **.github/workflows/macos-lab.yml**：manet 自建完整构建 workflow（kernel / package 两档，secrets 需要 `UNIXNU_UNIQUE_CHIP_ID`）。**与 sheng 的差距明确标注**：sheng 的 `prepare-macos-install.py`、`scripts/package.sh`（RAM 变体 boot 镜像 + 安装种子）是设备私有脚本，manet 尚未移植——v1 只出通用镜像，boot 打包走 uefi-manet/scripts。
+- **iOS 26 线**：随渐进路线废弃，`ios-26.6.2-23G90` defconfig 映射保留但标注 archived（仅 `--os 26` 显式可达）。
+
+下一步（不碰手机）：fork/push 三个仓 → 云端跑 `manet macOS lab`（kernel 档烟测）→ 通过后再跑 package 档。真机阶段再补 Adreno 750 kit、触控 IC、ADSP 保留区三件套。
+
