@@ -398,3 +398,5 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
 # 2026-12-21: retrigger macos-lab after hosted-runner capacity cancellation of run 50788207342.
 
 # 2026-12-21 20:18: retrigger after hosted-runner capacity cancellation of run 50795845678.
+
+# manet macOS lab retrigger (runner capacity, run 50823393311)
