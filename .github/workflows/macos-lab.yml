@@ -69,14 +69,14 @@ concurrency:
 
 jobs:
   images:
-  # Self-hosted runner (2026-12-22, owner-approved): the owner's M1 Max Mac
-  # is registered as a self-hosted runner because hosted macos-26 capacity
-  # cancellations blocked runs 8-11 ("not acquired by Runner"). Build stays
-  # read-only on this machine: no flashing, no device interaction.
-  # NOTE: the repo is public but this workflow has NO pull_request trigger,
-  # so third-party code can never execute on the runner.
-  runs-on: [self-hosted, macOS]
-  timeout-minutes: 360
+    # Self-hosted runner (2026-12-22, owner-approved): the owner's M1 Max Mac
+    # is registered as a self-hosted runner because hosted macos-26 capacity
+    # cancellations blocked runs 8-11 ("not acquired by Runner"). Build stays
+    # read-only on this machine: no flashing, no device interaction.
+    # NOTE: the repo is public but this workflow has NO pull_request trigger,
+    # so third-party code can never execute on the runner.
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 360
     env:
       UNIXNU_IPSW_JOBS: 16
       HOMEBREW_NO_AUTO_UPDATE: 1
