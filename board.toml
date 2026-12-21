@@ -314,7 +314,14 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
   # run against the macOS 27.3 Mac17,11 kernel. defconfig turns
   # NATIVE_LEGACY_DISPLAY off (sheng's macOS uses its own 26C5035r display
   # script); the display path lands with manet display bring-up.
-  "build-zorn-pmgr.py",
+  # build-zorn-pmgr.py removed from the macOS profile (2026-12-22, run
+  # 50846434561/50846434562 archive-10): the zorn PMGR ABI audit requires a
+  # previous out/<work>/kernel/kernel.macho with prelink extents and audits
+  # pinned iPad7,1/21H461 AMFI/PMGR addresses — a chicken-and-egg on the
+  # first-ever macOS build and zorn-specific thereafter (sheng's macOS
+  # profile carries no PMGR archive either; its smoke passes without one).
+  # defconfig drops the libZornPlatformPower.a force_load; the manet PMGR
+  # adapter (audit + bring-up) lands at power bring-up.
   # Adreno740 kits intentionally deferred: the component is sheng's
   # (Sm8550Platform sources) and does not build against the zorn platform
   # slice. GPU is the top bring-up risk; wire manet GPU kits on device.

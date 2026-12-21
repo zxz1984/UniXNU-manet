@@ -42,9 +42,12 @@ CONFIG_XNU_TRUST_CACHE_RUNTIME=y
 # CONFIG_XNU_NATIVE_UFS is not set
 # macOS 27.3 bootstraps crypto from source (sheng macOS parity).
 CONFIG_XNU_CRYPTO_BOOTSTRAP="source"
-# libZornLinkStubs/libZornUfs/libZornPlatformPower are built by the macOS
-# override archives (build-zorn-link-stubs/ufs/pmgr.py) against this kernel.
-CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/zorn-stubs/libZornLinkStubs.a -Wl,-force_load,{tree}/build/zorn-ufs/libZornUfs.a -Wl,-force_load,{tree}/build/zorn-pmgr/libZornPlatformPower.a"
+# libZornLinkStubs/libZornUfs are built by the macOS override archives
+# (build-zorn-link-stubs/ufs.py) against this kernel. libZornPlatformPower
+# was dropped (2026-12-22, run 50846434562): build-zorn-pmgr.py audits a
+# previous kernel.macho with zorn-pinned iPad7,1 ABI — chicken-and-egg on
+# the first macOS build; the manet PMGR adapter lands at power bring-up.
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/zorn-stubs/libZornLinkStubs.a -Wl,-force_load,{tree}/build/zorn-ufs/libZornUfs.a"
 # CONFIG_XNU_ARMVIRT_PLATFORM is not set
 # CONFIG_XNU_SHENG_PMGR is not set
 # macOS 27.3 runs 16 KiB CPU pages (arm64e profile; sheng macOS parity).
