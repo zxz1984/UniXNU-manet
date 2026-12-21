@@ -57,17 +57,8 @@ on:
       - 'patches/**'
       - 'feeds.toml'
       - 'unixnu.lock'
-  # Scheduled auto-retries (2026-12-21/22): runs 8-10 were all cancelled with
-  # "not acquired by Runner" during US daytime peak (Beijing evening). This
-  # hourly "grab" window covers the whole US night / early morning, the
-  # lowest-demand period for hosted macOS runners:
-  # UTC 01:14..11:14 = Beijing 09:14..19:14 = US East 20:14..06:14.
-  # The :14 minute offset avoids the top-of-hour scheduling stampede.
-  # Scheduled runs use the dispatch defaults (steps=kernel smoke). Public
-  # repo: cancelled queued attempts cost nothing. Remove this line once the
-  # kernel smoke passes.
-  schedule:
-    - cron: '14 1-11 * * *'
+  # The hourly hosted-runner grab schedule was removed 2026-12-22 when the
+  # build moved to the owner's self-hosted Mac runner (see runs-on above).
 
 permissions:
   contents: read
@@ -78,8 +69,14 @@ concurrency:
 
 jobs:
   images:
-    runs-on: macos-26
-    timeout-minutes: 360
+  # Self-hosted runner (2026-12-22, owner-approved): the owner's M1 Max Mac
+  # is registered as a self-hosted runner because hosted macos-26 capacity
+  # cancellations blocked runs 8-11 ("not acquired by Runner"). Build stays
+  # read-only on this machine: no flashing, no device interaction.
+  # NOTE: the repo is public but this workflow has NO pull_request trigger,
+  # so third-party code can never execute on the runner.
+  runs-on: [self-hosted, macOS]
+  timeout-minutes: 360
     env:
       UNIXNU_IPSW_JOBS: 16
       HOMEBREW_NO_AUTO_UPDATE: 1
