@@ -42,6 +42,21 @@ on:
         type: choice
         options: ["native", "m2v"]
         default: "native"
+  # Fine-grained PATs cannot call the workflow_dispatch API, so pushes to
+  # main that touch build-relevant paths also trigger the kernel smoke
+  # (dispatch defaults: steps=kernel, gpu_backend=native, xcode=26.6).
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/macos-lab.yml'
+      - 'board.toml'
+      - 'configs/**'
+      - 'dts/**'
+      - 'soc/**'
+      - 'native/**'
+      - 'patches/**'
+      - 'feeds.toml'
+      - 'unixnu.lock'
 
 permissions:
   contents: read
